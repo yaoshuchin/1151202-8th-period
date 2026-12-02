@@ -110,9 +110,14 @@
   unlockForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     hideGateError();
-    const pw = passwordInput.value;
+    const pw = passwordInput.value.trim();
     if (!pw) {
       showGateError('請輸入存取密碼');
+      return;
+    }
+
+    if (window.location.protocol === 'file:') {
+      showGateError('請透過 GitHub Pages 網址（https://yaoshuchin.github.io/1151202-8th-period/）開啟，本機直接雙擊 HTML 檔會被瀏覽器安全政策阻擋讀取資料。');
       return;
     }
 
@@ -120,12 +125,26 @@
     unlockBtn.textContent = '解密驗證中...';
 
     try {
-      const resp = await fetch('data.enc.json', { cache: 'no-store' });
-      if (!resp.ok) {
+      let encObj;
+      try {
+        const resp = await fetch('data.enc.json', { cache: 'no-store' });
+        if (!resp.ok) {
+          throw new Error('FETCH_FAILED');
+        }
+        encObj = await resp.json();
+      } catch (fetchErr) {
         throw new Error('FETCH_FAILED');
       }
-      const encObj = await resp.json();
-      const data = await decryptPayload(pw, encObj);
+
+      let data;
+      try {
+        data = await decryptPayload(pw, encObj);
+      } catch (cryptoErr) {
+        if (cryptoErr && cryptoErr.message === 'NO_WEB_CRYPTO') {
+          throw cryptoErr;
+        }
+        throw new Error('DECRYPT_FAILED');
+      }
 
       dataset = data;
       passwordInput.value = '';
@@ -134,9 +153,11 @@
       if (err && err.message === 'NO_WEB_CRYPTO') {
         showGateError('目前瀏覽環境不支援安全解密，請使用 HTTPS 或 localhost 開啟。');
       } else if (err && err.message === 'FETCH_FAILED') {
-        showGateError('無法讀取加密資料檔，請稍後再試。');
+        showGateError('無法讀取加密資料檔，請確認網路連線或重新整理頁面。');
+      } else if (err && err.message === 'DECRYPT_FAILED') {
+        showGateError('密碼錯誤，無法解密資料（請注意英文大小寫）。');
       } else {
-        showGateError('密碼錯誤，無法解密資料。');
+        showGateError('系統發生預期外錯誤，請重新整理後再試。');
       }
     } finally {
       unlockBtn.disabled = false;
