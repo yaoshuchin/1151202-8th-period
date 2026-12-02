@@ -1,0 +1,9 @@
+# Raw Excel files containing plaintext student PII must NEVER be committed
+*.xls
+*.xlsx
+*.csv
+
+# OS / Editor / Scratch
+.DS_Store
+Thumbs.db
+node_modules/

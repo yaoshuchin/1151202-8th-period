@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self';">
+  <title>115上 第八節課後學藝活動名單查詢</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 存取驗證畫面 -->
+  <main id="gate-view" class="gate-container">
+    <section class="gate-card" aria-labelledby="gate-title">
+      <div class="gate-badge">校務行政資料保護</div>
+      <h1 id="gate-title">115上 第八節名單查詢系統</h1>
+      <p class="gate-subtitle">資料已採端對端加密保護，請驗證授權後查閱。</p>
+
+      <form id="unlock-form" class="gate-form" autocomplete="off">
+        <label for="password-input" class="sr-only">存取密碼</label>
+        <div class="input-group">
+          <input
+            id="password-input"
+            type="password"
+            placeholder="請輸入存取密碼"
+            required
+            autofocus
+            autocomplete="current-password"
+          >
+          <button type="button" id="toggle-pw-btn" class="icon-btn" aria-label="顯示或隱藏密碼">顯示</button>
+        </div>
+        <button type="submit" id="unlock-btn" class="primary-btn">驗證並解密名單</button>
+      </form>
+
+      <p id="gate-error" class="gate-error" role="alert" hidden></p>
+      <p class="gate-help">請向管理員或承辦人員洽詢密碼</p>
+    </section>
+  </main>
+
+  <!-- 主查詢介面（未驗證前隱藏） -->
+  <div id="app-view" class="app-container" hidden>
+    <header class="app-header no-print">
+      <div class="header-main">
+        <div>
+          <h1>115上 第八節課後學藝活動名單</h1>
+          <p id="meta-info" class="meta-info"></p>
+        </div>
+        <div class="header-actions">
+          <span class="status-pill verified">已驗證</span>
+          <button type="button" id="print-btn" class="secondary-btn">列印目前名單</button>
+          <button type="button" id="export-btn" class="secondary-btn">匯出 CSV</button>
+          <button type="button" id="lock-btn" class="danger-outline-btn">鎖定離開</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- 分類統計卡片 -->
+      <section class="stats-grid no-print" aria-label="第八節參加分類統計">
+        <button type="button" class="stat-card active" data-status-filter="attending">
+          <span class="stat-label">有上第8節</span>
+          <span id="count-attending" class="stat-value">0</span>
+          <span class="stat-desc">已登記參加學藝活動</span>
+        </button>
+        <button type="button" class="stat-card" data-status-filter="none">
+          <span class="stat-label">不上第8節</span>
+          <span id="count-none" class="stat-value">0</span>
+          <span class="stat-desc">未參加學藝活動</span>
+        </button>
+        <button type="button" class="stat-card" data-status-filter="notes">
+          <span class="stat-label">備註 / 待核對</span>
+          <span id="count-notes" class="stat-value">0</span>
+          <span class="stat-desc">減免、自學或費用待確認</span>
+        </button>
+        <button type="button" class="stat-card" data-status-filter="all">
+          <span class="stat-label">全校總計</span>
+          <span id="count-all" class="stat-value">0</span>
+          <span class="stat-desc">115學年度上學期在籍</span>
+        </button>
+      </section>
+
+      <!-- 篩選與搜尋工具列 -->
+      <section class="toolbar no-print" aria-label="篩選與搜尋">
+        <div class="filter-row">
+          <div class="grade-tabs" role="tablist" aria-label="年級分類">
+            <button type="button" class="tab-btn active" data-grade="all">全部年級</button>
+            <button type="button" class="tab-btn" data-grade="7">七年級</button>
+            <button type="button" class="tab-btn" data-grade="8">八年級</button>
+            <button type="button" class="tab-btn" data-grade="9">九年級</button>
+          </div>
+
+          <div class="view-toggle" role="group" aria-label="檢視模式">
+            <button type="button" class="toggle-btn active" data-view="table">名單總表</button>
+            <button type="button" class="toggle-btn" data-view="cards">班級點名卡</button>
+          </div>
+        </div>
+
+        <div id="class-chips" class="class-chips" aria-label="班級快速篩選"></div>
+
+        <div class="search-row">
+          <div class="search-box">
+            <input
+              id="search-input"
+              type="search"
+              placeholder="搜尋姓名、學號、年班（如 701）或座號..."
+              aria-label="搜尋學生"
+            >
+          </div>
+          <div class="result-summary">
+            顯示 <strong id="filtered-count">0</strong> 筆資料
+          </div>
+        </div>
+      </section>
+
+      <!-- 列印專用標題 -->
+      <div class="print-header">
+        <h2 id="print-title">115上 第八節課後學藝活動名單</h2>
+        <p id="print-subtitle"></p>
+      </div>
+
+      <!-- 名單總表檢視 -->
+      <section id="table-section" class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>年班</th>
+              <th>座號</th>
+              <th>學號</th>
+              <th>姓名</th>
+              <th>第8節狀態</th>
+              <th>學藝活動費</th>
+              <th>備註說明</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+        <p id="empty-state" class="empty-state" hidden>沒有符合條件的學生資料。</p>
+      </section>
+
+      <!-- 班級點名卡檢視 -->
+      <section id="cards-section" class="class-cards-grid" hidden></section>
+    </main>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
